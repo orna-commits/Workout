@@ -1,0 +1,577 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#111827">
+<title>מעקב אימונים</title>
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+:root{--bg:#111827;--card:#1f2937;--card2:#273449;--txt:#f9fafb;--mut:#9ca3af;--acc:#22c55e;--acc2:#3b82f6;--danger:#ef4444;--warn:#f59e0b;--line:#374151}
+body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;background:var(--bg);color:var(--txt);padding-bottom:86px}
+header{padding:16px 16px 6px;text-align:center}
+header h1{margin:0;font-size:26px}
+header p{margin:4px 0 0;color:var(--mut);font-size:14px}
+main{padding:12px;max-width:640px;margin:0 auto}
+section.tab{display:none}
+section.tab.active{display:block}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;margin-bottom:12px}
+.card h2,.card h3{margin:0 0 10px}
+.mut{color:var(--mut);font-size:14px}
+label{display:block;font-size:14px;color:var(--mut);margin:10px 0 4px}
+input,select,textarea{width:100%;padding:14px;font-size:17px;border-radius:12px;border:1px solid var(--line);background:#0b1220;color:var(--txt)}
+textarea{min-height:110px;direction:ltr;text-align:left;font-size:13px}
+textarea.he{direction:rtl;text-align:right;font-size:16px}
+button{border:0;border-radius:14px;padding:15px 16px;font-size:17px;font-weight:700;cursor:pointer;background:var(--card2);color:var(--txt);min-height:54px}
+button:active{transform:scale(.98)}
+.btn-acc{background:var(--acc);color:#052e16;width:100%}
+.btn-blue{background:var(--acc2);color:#fff;width:100%}
+.btn-danger{background:var(--danger);color:#fff}
+.btn-ghost{background:transparent;border:1px solid var(--line)}
+.btn-small{padding:9px 12px;font-size:15px;min-height:44px;border-radius:11px}
+.row{display:flex;gap:8px;align-items:center}
+.row>*{flex:1}
+.row .shrink{flex:0 0 auto}
+nav{position:fixed;bottom:0;right:0;left:0;background:#0b1220;border-top:1px solid var(--line);display:flex;padding:8px 8px calc(8px + env(safe-area-inset-bottom));gap:6px;z-index:10}
+nav button{flex:1;background:transparent;color:var(--mut);font-size:16px;padding:12px 4px}
+nav button.active{background:var(--card2);color:#fff}
+.ex-head{display:flex;gap:12px;align-items:center}
+.ex-head img{width:64px;height:64px;object-fit:cover;border-radius:12px;background:#0b1220}
+.ex-head .ph{width:64px;height:64px;border-radius:12px;background:#0b1220;display:flex;align-items:center;justify-content:center;font-size:30px;flex:0 0 auto}
+.ex-name{font-size:19px;font-weight:800}
+.suggest{background:#052e16;border:1px solid var(--acc);border-radius:12px;padding:10px;margin:10px 0}
+.set-row{display:flex;gap:8px;align-items:center;margin:8px 0}
+.set-row .num{flex:0 0 52px;color:var(--mut);font-weight:700}
+.set-row input{flex:1;text-align:center;padding:13px 4px}
+.set-row .unit{flex:0 0 auto;color:var(--mut);font-size:14px}
+.set-row button{flex:0 0 auto}
+.chip{display:inline-block;background:var(--card2);border-radius:999px;padding:4px 10px;font-size:13px;color:var(--mut);margin-inline-end:6px}
+.toggle{display:flex;gap:8px;margin:10px 0}
+.toggle button{flex:1}
+.toggle button.active{background:var(--acc2);color:#fff}
+canvas{width:100%;height:260px;background:#0b1220;border-radius:12px}
+.hist-item{border-top:1px solid var(--line);padding:10px 0}
+.hist-item:first-of-type{border-top:0}
+pre{white-space:pre-wrap;word-break:break-word;background:#0b1220;border-radius:12px;padding:10px;font-size:14px}
+.toast{position:fixed;top:14px;right:50%;transform:translateX(50%);background:var(--acc);color:#052e16;font-weight:800;padding:12px 20px;border-radius:999px;z-index:50;display:none;box-shadow:0 4px 20px rgba(0,0,0,.5)}
+.empty{text-align:center;color:var(--mut);padding:22px 10px}
+dialog{background:var(--card);color:var(--txt);border:1px solid var(--line);border-radius:18px;width:min(92vw,480px);padding:18px}
+dialog::backdrop{background:rgba(0,0,0,.7)}
+</style>
+</head>
+<body>
+<header><h1>🏋️ מעקב אימונים</h1><p>הנתונים נשמרים בטלפון בלבד, עובד גם בלי אינטרנט</p></header>
+<main>
+
+<!-- אימון -->
+<section id="tab-workout" class="tab active">
+  <div class="card" id="startCard">
+    <h2>אימון חדש</h2>
+    <label>בחירת אימון מהתוכנית</label>
+    <select id="workoutSelect"></select>
+    <div style="height:10px"></div>
+    <button class="btn-acc" id="startBtn">התחלת אימון</button>
+    <p class="mut" id="draftNote"></p>
+  </div>
+  <div id="activeWorkout"></div>
+</section>
+
+<!-- תוכנית -->
+<section id="tab-plan" class="tab">
+  <div class="card">
+    <h2>התוכנית שלי</h2>
+    <div class="row">
+      <input id="newWorkoutName" placeholder="שם אימון חדש, למשל אימון C">
+      <button class="shrink" id="addWorkoutBtn">הוספת אימון</button>
+    </div>
+  </div>
+  <div id="planList"></div>
+  <div class="card">
+    <h3>הוספת מכשיר</h3>
+    <label>לאיזה אימון?</label><select id="exWorkout"></select>
+    <label>שם המכשיר</label><input id="exName" placeholder="למשל לחיצת חזה">
+    <div class="row">
+      <div><label>משקל יעד (ק"ג)</label><input id="exWeight" type="number" inputmode="decimal" step="0.5" min="0"></div>
+      <div><label>מספר סטים</label><input id="exSets" type="number" inputmode="numeric" min="1" value="3"></div>
+      <div><label>חזרות לסט</label><input id="exReps" type="number" inputmode="numeric" min="1" value="12"></div>
+    </div>
+    <label>תמונה של המכשיר</label>
+    <div class="row">
+      <button type="button" class="btn-blue" id="pickGalleryBtn">📷 בחירה מהגלריה</button>
+      <button type="button" class="btn-blue" id="pickCameraBtn">📸 צילום במצלמה</button>
+    </div>
+    <input id="exImage" type="file" accept="image/*" style="display:none">
+    <input id="exImageCam" type="file" accept="image/*" capture="environment" style="display:none">
+    <div id="exImagePreview" style="margin-top:10px"></div>
+    <div style="height:10px"></div>
+    <button class="btn-blue" id="addExBtn">הוספת מכשיר</button>
+  </div>
+  <div class="card">
+    <h3>הכתבה מהירה</h3>
+    <p class="mut">כתבי או הכתיבי במקלדת, שורה לכל מכשיר. למשל:<br>לחיצת חזה 20 קילו 3 סטים של 12<br>סקוואט 40 ק"ג 4x10</p>
+    <label>לאיזה אימון להוסיף?</label><select id="dictWorkout"></select>
+    <label>הטקסט</label>
+    <textarea id="dictText" class="he" placeholder="לחיצת חזה 20 קילו 3 סטים של 12"></textarea>
+    <div style="height:10px"></div>
+    <button class="btn-blue" id="dictParseBtn">מה הבנתי? תצוגה לפני הוספה</button>
+    <div id="dictPreview"></div>
+  </div>
+</section>
+
+<!-- התקדמות -->
+<section id="tab-progress" class="tab">
+  <div class="card">
+    <h2>התקדמות</h2>
+    <label>בחירת מכשיר</label><select id="progEx"></select>
+    <div class="toggle">
+      <button id="modeMax" class="active">משקל מקסימלי</button>
+      <button id="modeVol">נפח (משקל × חזרות)</button>
+    </div>
+    <canvas id="chart" width="600" height="340"></canvas>
+    <p class="mut" id="chartNote"></p>
+  </div>
+  <div class="card">
+    <h3>כל האימונים</h3>
+    <div id="historyList"></div>
+  </div>
+</section>
+
+<!-- גיבוי -->
+<section id="tab-backup" class="tab">
+  <div class="card">
+    <h2>גיבוי</h2>
+    <button class="btn-acc" id="copyJsonBtn">העתקת גיבוי מלא (JSON)</button>
+    <div style="height:10px"></div>
+    <button class="btn-blue" id="copyCsvBtn">העתקה כטבלה (CSV) לגוגל שיטס</button>
+    <p class="mut">אחרי ההעתקה אפשר להדביק בפתקים, במייל לעצמך או בגיליון. בגוגל שיטס: הדביקי בתא A1, ואם הכול נכנס לתא אחד בחרי "נתונים ← פיצול טקסט לעמודות".</p>
+  </div>
+  <div class="card">
+    <h3>שחזור מגיבוי</h3>
+    <p class="mut">הדביקי כאן גיבוי JSON. נתמך גם גיבוי מאפליקציה קודמת במבנה {"ex":[...],"ses":[...]}. לפני השחזור תראי מה יובא, והשחזור יחליף את הנתונים הנוכחיים.</p>
+    <textarea id="restoreText" placeholder='{"ex":[...],"ses":[...]}'></textarea>
+    <div style="height:10px"></div>
+    <button class="btn-blue" id="restorePreviewBtn">בדיקה: מה יובא?</button>
+    <div id="restorePreview"></div>
+  </div>
+</section>
+</main>
+
+<nav>
+  <button data-tab="workout" class="active">🏋️ אימון</button>
+  <button data-tab="plan">📋 תוכנית</button>
+  <button data-tab="progress">📈 התקדמות</button>
+  <button data-tab="backup">💾 גיבוי</button>
+</nav>
+<div class="toast" id="toast"></div>
+
+<dialog id="editDlg">
+  <h3 style="margin-top:0">עריכת מכשיר</h3>
+  <label>שם</label><input id="editName">
+  <div class="row">
+    <div><label>משקל יעד (ק"ג)</label><input id="editWeight" type="number" inputmode="decimal" step="0.5" min="0"></div>
+    <div><label>סטים</label><input id="editSets" type="number" inputmode="numeric" min="1"></div>
+    <div><label>חזרות</label><input id="editReps" type="number" inputmode="numeric" min="1"></div>
+  </div>
+  <label>החלפת תמונה</label>
+  <button type="button" class="btn-blue" id="editPickBtn">📷 בחירת תמונה מהגלריה או מהמצלמה</button>
+  <input id="editImage" type="file" accept="image/*" style="display:none">
+  <div id="editImagePreview" style="margin-top:10px"></div>
+  <div style="height:12px"></div>
+  <div class="row">
+    <button class="btn-acc" id="editSave" style="width:auto">שמירה</button>
+    <button class="btn-ghost" id="editCancel">ביטול</button>
+  </div>
+</dialog>
+
+<script>
+"use strict";
+const KEY="workoutTrackerV1";
+const $=id=>document.getElementById(id);
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
+const esc=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const num=v=>{const n=parseFloat(String(v).replace(",","."));return isNaN(n)?0:n;};
+const fmtDate=iso=>{const d=new Date(iso);return isNaN(d)?String(iso):d.toLocaleDateString("he-IL",{day:"numeric",month:"numeric",year:"numeric"})+" "+d.toLocaleTimeString("he-IL",{hour:"2-digit",minute:"2-digit"});};
+
+let state=load();
+function load(){
+  try{const s=JSON.parse(localStorage.getItem(KEY));if(s&&Array.isArray(s.plan)&&Array.isArray(s.sessions))return s;}catch(e){}
+  return {plan:[{id:uid(),name:"אימון A",exercises:[]},{id:uid(),name:"אימון B",exercises:[]}],sessions:[],draft:null};
+}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(state));}catch(e){toast("האחסון מלא, נסי למחוק תמונות");}}
+function toast(msg){const t=$("toast");t.textContent=msg;t.style.display="block";clearTimeout(t._h);t._h=setTimeout(()=>t.style.display="none",2200);}
+async function copyText(text,msg){
+  try{await navigator.clipboard.writeText(text);toast(msg);}
+  catch(e){const ta=document.createElement("textarea");ta.value=text;document.body.appendChild(ta);ta.select();document.execCommand("copy");ta.remove();toast(msg);}
+}
+
+/* לשוניות */
+document.querySelectorAll("nav button").forEach(b=>b.addEventListener("click",()=>{
+  document.querySelectorAll("nav button").forEach(x=>x.classList.toggle("active",x===b));
+  document.querySelectorAll("section.tab").forEach(s=>s.classList.toggle("active",s.id==="tab-"+b.dataset.tab));
+  if(b.dataset.tab==="progress")renderProgress();
+  window.scrollTo(0,0);
+}));
+
+/* ---------- אימון ---------- */
+function fillWorkoutSelects(){
+  const opts=state.plan.map(w=>'<option value="'+w.id+'">'+esc(w.name)+"</option>").join("")||'<option value="">אין אימונים בתוכנית</option>';
+  ["workoutSelect","exWorkout","dictWorkout"].forEach(id=>{const el=$(id),v=el.value;el.innerHTML=opts;if(v)el.value=v;});
+}
+function lastEntryFor(exId,exName){
+  for(let i=state.sessions.length-1;i>=0;i--){
+    const e=state.sessions[i].entries.find(x=>x.exId===exId||x.name===exName);
+    if(e&&e.sets.length)return e;
+  }
+  return null;
+}
+function suggestionFor(ex){
+  const last=lastEntryFor(ex.id,ex.name);
+  if(!last)return null;
+  const target=ex.reps||0;
+  const maxW=Math.max(...last.sets.map(s=>s.w||0));
+  if(!maxW)return null;
+  const hit=target>0?last.sets.every(s=>(s.r||0)>=target):last.sets.every(s=>(s.r||0)>0);
+  if(!hit)return null;
+  const inc=maxW<20?1:2.5;
+  return {weight:Math.round((maxW+inc)*2)/2,prev:maxW};
+}
+$("startBtn").addEventListener("click",()=>{
+  const w=state.plan.find(x=>x.id===$("workoutSelect").value);
+  if(!w){toast("אין אימון נבחר");return;}
+  if(!w.exercises.length){toast("אין מכשירים באימון הזה, הוסיפי בלשונית תוכנית");return;}
+  if(state.draft&&!confirm("יש טיוטת אימון שלא נשמרה. להתחיל אימון חדש ולמחוק אותה?"))return;
+  state.draft={workoutId:w.id,workoutName:w.name,startedAt:new Date().toISOString(),
+    entries:w.exercises.map(ex=>{const last=lastEntryFor(ex.id,ex.name);
+      return {exId:ex.id,name:ex.name,image:ex.image||"",targetWeight:ex.targetWeight||0,targetReps:ex.reps||0,
+        sets:Array.from({length:ex.sets||3},(_,i)=>({w:last&&last.sets[i]?last.sets[i].w:(ex.targetWeight||""),r:""}))};})};
+  save();renderWorkout();
+});
+function renderWorkout(){
+  fillWorkoutSelects();
+  const box=$("activeWorkout"),d=state.draft;
+  $("draftNote").textContent=d?"יש טיוטת אימון פתוחה: "+d.workoutName+" (נשמרת אוטומטית)":"";
+  if(!d){box.innerHTML="";return;}
+  let h='<div class="card"><h2>'+esc(d.workoutName)+'</h2><p class="mut">התחיל: '+fmtDate(d.startedAt)+' · הטיוטה נשמרת אוטומטית</p></div>';
+  d.entries.forEach((e,ei)=>{
+    const ex={id:e.exId,name:e.name,reps:e.targetReps};
+    const sug=suggestionFor(ex);
+    h+='<div class="card"><div class="ex-head">'+(e.image?'<img src="'+e.image+'" alt="">':'<div class="ph">🏋️</div>')
+      +'<div><div class="ex-name">'+esc(e.name)+'</div><span class="chip">יעד: '+(e.targetWeight||"-")+' ק"ג</span><span class="chip">'+e.sets.length+" סטים × "+(e.targetReps||"-")+" חזרות</span></div></div>";
+    if(sug)h+='<div class="suggest">💪 באימון הקודם עמדת ביעד עם '+sug.prev+' ק"ג. הצעה להיום: <b>'+sug.weight+' ק"ג</b> '
+      +'<button class="btn-small btn-acc shrink" style="width:auto" data-use="'+ei+'" data-w="'+sug.weight+'">להשתמש היום</button></div>';
+    e.sets.forEach((s,si)=>{
+      h+='<div class="set-row"><span class="num">סט '+(si+1)+'</span>'
+        +'<input type="number" inputmode="decimal" step="0.5" min="0" placeholder="משקל" value="'+esc(s.w)+'" data-e="'+ei+'" data-s="'+si+'" data-f="w"><span class="unit">ק"ג</span>'
+        +'<input type="number" inputmode="numeric" min="0" placeholder="חזרות" value="'+esc(s.r)+'" data-e="'+ei+'" data-s="'+si+'" data-f="r"><span class="unit">חז׳</span>'
+        +'<button class="btn-small btn-ghost" data-delset="'+ei+":"+si+'" aria-label="הסרת סט">✕</button></div>';
+    });
+    h+='<button class="btn-small" data-addset="'+ei+'">+ הוספת סט</button></div>';
+  });
+  h+='<button class="btn-acc" id="saveWorkoutBtn">שמירת האימון</button><div style="height:10px"></div>'
+    +'<button class="btn-danger" id="cancelWorkoutBtn" style="width:100%">ביטול האימון</button>';
+  box.innerHTML=h;
+  box.querySelectorAll("input[data-e]").forEach(inp=>inp.addEventListener("input",()=>{
+    state.draft.entries[+inp.dataset.e].sets[+inp.dataset.s][inp.dataset.f]=inp.value;save();
+  }));
+  box.querySelectorAll("[data-addset]").forEach(b=>b.addEventListener("click",()=>{
+    const e=state.draft.entries[+b.dataset.addset];const last=e.sets[e.sets.length-1];
+    e.sets.push({w:last?last.w:"",r:""});save();renderWorkout();
+  }));
+  box.querySelectorAll("[data-delset]").forEach(b=>b.addEventListener("click",()=>{
+    const [ei,si]=b.dataset.delset.split(":").map(Number);
+    if(state.draft.entries[ei].sets.length<=1){toast("חייב להישאר לפחות סט אחד");return;}
+    state.draft.entries[ei].sets.splice(si,1);save();renderWorkout();
+  }));
+  box.querySelectorAll("[data-use]").forEach(b=>b.addEventListener("click",()=>{
+    state.draft.entries[+b.dataset.use].sets.forEach(s=>s.w=b.dataset.w);save();renderWorkout();toast("המשקל עודכן ל-"+b.dataset.w+' ק"ג');
+  }));
+  $("saveWorkoutBtn").addEventListener("click",()=>{
+    const entries=state.draft.entries.map(e=>({exId:e.exId,name:e.name,
+      sets:e.sets.map(s=>({w:num(s.w),r:Math.round(num(s.r))})).filter(s=>s.w>0||s.r>0)})).filter(e=>e.sets.length);
+    if(!entries.length){toast("לא הוזנו נתונים באף סט");return;}
+    state.sessions.push({id:uid(),date:new Date().toISOString(),workoutId:state.draft.workoutId,workoutName:state.draft.workoutName,entries});
+    state.draft=null;save();renderWorkout();toast("האימון נשמר 🎉");
+  });
+  $("cancelWorkoutBtn").addEventListener("click",()=>{
+    if(!confirm("לבטל את האימון? כל מה שהוזן יימחק."))return;
+    if(!confirm("בטוחה? זו מחיקה סופית של הטיוטה."))return;
+    state.draft=null;save();renderWorkout();toast("האימון בוטל");
+  });
+}
+
+/* ---------- תוכנית ---------- */
+function resizeImage(file){
+  return new Promise((res,rej)=>{
+    const img=new Image(),url=URL.createObjectURL(file);
+    img.onload=()=>{const max=480,sc=Math.min(1,max/Math.max(img.width,img.height));
+      const c=document.createElement("canvas");c.width=Math.round(img.width*sc);c.height=Math.round(img.height*sc);
+      c.getContext("2d").drawImage(img,0,0,c.width,c.height);URL.revokeObjectURL(url);
+      res(c.toDataURL("image/jpeg",0.75));};
+    img.onerror=rej;img.src=url;
+  });
+}
+function renderPlan(){
+  fillWorkoutSelects();
+  const box=$("planList");
+  if(!state.plan.length){box.innerHTML='<div class="card empty">אין אימונים בתוכנית. הוסיפי אימון למעלה.</div>';return;}
+  box.innerHTML=state.plan.map(w=>{
+    let h='<div class="card"><div class="row"><h3 style="margin:0">'+esc(w.name)+'</h3>'
+      +'<button class="btn-small btn-ghost shrink" data-delworkout="'+w.id+'">מחיקת אימון</button></div>';
+    if(!w.exercises.length)h+='<p class="mut">אין מכשירים עדיין.</p>';
+    w.exercises.forEach(ex=>{
+      h+='<div class="hist-item"><div class="ex-head">'+(ex.image?'<img src="'+ex.image+'" alt="">':'<div class="ph">🏋️</div>')
+        +'<div style="flex:1"><div class="ex-name">'+esc(ex.name)+'</div><span class="chip">יעד '+(ex.targetWeight||"-")+' ק"ג</span><span class="chip">'+(ex.sets||3)+" × "+(ex.reps||"-")+"</span></div></div>"
+        +'<div class="row" style="margin-top:8px"><button class="btn-small" data-editex="'+w.id+":"+ex.id+'">עריכה</button>'
+        +'<button class="btn-small btn-danger" data-delex="'+w.id+":"+ex.id+'">מחיקה</button></div></div>';
+    });
+    return h+"</div>";
+  }).join("");
+  box.querySelectorAll("[data-delworkout]").forEach(b=>b.addEventListener("click",()=>{
+    const w=state.plan.find(x=>x.id===b.dataset.delworkout);
+    if(!confirm('למחוק את "'+w.name+'" וכל המכשירים שבו?'))return;
+    state.plan=state.plan.filter(x=>x.id!==w.id);save();renderPlan();renderWorkout();
+  }));
+  box.querySelectorAll("[data-delex]").forEach(b=>b.addEventListener("click",()=>{
+    const [wid,eid]=b.dataset.delex.split(":");
+    const w=state.plan.find(x=>x.id===wid),ex=w.exercises.find(x=>x.id===eid);
+    if(!confirm('למחוק את המכשיר "'+ex.name+'"?'))return;
+    w.exercises=w.exercises.filter(x=>x.id!==eid);save();renderPlan();
+  }));
+  box.querySelectorAll("[data-editex]").forEach(b=>b.addEventListener("click",()=>{
+    const [wid,eid]=b.dataset.editex.split(":");
+    const ex=state.plan.find(x=>x.id===wid).exercises.find(x=>x.id===eid);
+    editing={wid,eid};
+    $("editName").value=ex.name;$("editWeight").value=ex.targetWeight||"";
+    $("editSets").value=ex.sets||3;$("editReps").value=ex.reps||12;$("editImage").value="";
+    $("editDlg").showModal();
+  }));
+}
+let editing=null;
+$("editCancel").addEventListener("click",()=>$("editDlg").close());
+$("editSave").addEventListener("click",async()=>{
+  const ex=state.plan.find(x=>x.id===editing.wid).exercises.find(x=>x.id===editing.eid);
+  ex.name=$("editName").value.trim()||ex.name;
+  ex.targetWeight=num($("editWeight").value);
+  ex.sets=Math.max(1,Math.round(num($("editSets").value))||3);
+  ex.reps=Math.max(1,Math.round(num($("editReps").value))||12);
+  if(pendingEditFile)ex.image=await resizeImage(pendingEditFile);
+  save();$("editDlg").close();renderPlan();toast("המכשיר עודכן");
+});
+$("addWorkoutBtn").addEventListener("click",()=>{
+  const name=$("newWorkoutName").value.trim();
+  if(!name){toast("כתבי שם לאימון");return;}
+  state.plan.push({id:uid(),name,exercises:[]});$("newWorkoutName").value="";
+  save();renderPlan();renderWorkout();toast("האימון נוסף");
+});
+let pendingExFile=null,pendingEditFile=null;
+function wirePicker(btnId,inputId,previewId,setter){
+  const btn=$(btnId),input=$(inputId);
+  if(!btn||!input)return;
+  btn.onclick=()=>input.click();
+  input.onchange=async()=>{
+    const f=input.files&&input.files[0];
+    if(!f)return;
+    setter(f);
+    try{const url=await resizeImage(f);$(previewId).innerHTML='<img src="'+url+'" style="width:96px;height:96px;object-fit:cover;border-radius:12px"><div class="mut">התמונה נבחרה ותישמר עם המכשיר ✓</div>';}
+    catch(e){$(previewId).innerHTML='<div class="mut">התמונה נבחרה: '+esc(f.name)+'</div>';}
+  };
+}
+wirePicker("pickGalleryBtn","exImage","exImagePreview",f=>pendingExFile=f);
+wirePicker("pickCameraBtn","exImageCam","exImagePreview",f=>pendingExFile=f);
+wirePicker("editPickBtn","editImage","editImagePreview",f=>pendingEditFile=f);
+$("addExBtn").addEventListener("click",async()=>{
+  const w=state.plan.find(x=>x.id===$("exWorkout").value);
+  const name=$("exName").value.trim();
+  if(!w){toast("בחרי אימון");return;}
+  if(!name){toast("כתבי שם למכשיר");return;}
+  const ex={id:uid(),name,targetWeight:num($("exWeight").value),
+    sets:Math.max(1,Math.round(num($("exSets").value))||3),
+    reps:Math.max(1,Math.round(num($("exReps").value))||12),image:""};
+  if(pendingExFile)ex.image=await resizeImage(pendingExFile);
+  w.exercises.push(ex);save();renderPlan();
+  $("exName").value="";$("exWeight").value="";$("exImage").value="";
+  toast("המכשיר נוסף ל-"+w.name);
+});
+
+/* הכתבה מהירה */
+function parseDictation(text){
+  const out=[];
+  text.split(/[\n;]+/).map(s=>s.trim()).filter(Boolean).forEach(line=>{
+    let s=" "+line+" ",weight=0,sets=0,reps=0,m;
+    if(m=s.match(/(\d+)\s*[x×X]\s*(\d+)/)){sets=+m[1];reps=+m[2];s=s.replace(m[0]," ");}
+    if(m=s.match(/(\d+(?:[.,]\d+)?)\s*(?:קילו|ק"ג|קג|kg)/i)){weight=num(m[1]);s=s.replace(m[0]," ");}
+    if(!sets&&(m=s.match(/(\d+)\s*סטים/))){sets=+m[1];s=s.replace(m[0]," ");}
+    if(!reps&&(m=s.match(/(?:של\s*)?(\d+)\s*חזרות/))){reps=+m[1];s=s.replace(m[0]," ");}
+    if(!reps&&(m=s.match(/של\s*(\d+)/))){reps=+m[1];s=s.replace(m[0]," ");}
+    if(!weight&&(m=s.match(/(\d+(?:[.,]\d+)?)/))){weight=num(m[1]);s=s.replace(m[0]," ");}
+    const name=s.replace(/\b(קילו|סטים|חזרות|של)\b/g," ").replace(/\s+/g," ").trim();
+    if(name)out.push({name,targetWeight:weight,sets:sets||3,reps:reps||12});
+  });
+  return out;
+}
+let dictParsed=[];
+$("dictParseBtn").addEventListener("click",()=>{
+  dictParsed=parseDictation($("dictText").value);
+  const box=$("dictPreview");
+  if(!dictParsed.length){box.innerHTML='<p class="mut">לא הצלחתי להבין. נסי למשל: לחיצת חזה 20 קילו 3 סטים של 12</p>';return;}
+  box.innerHTML="<p><b>זה מה שהבנתי:</b></p>"+dictParsed.map(e=>'<div class="hist-item">🏋️ <b>'+esc(e.name)+"</b> · "+e.targetWeight+' ק"ג · '+e.sets+" סטים × "+e.reps+" חזרות</div>").join("")
+    +'<div style="height:10px"></div><button class="btn-acc" id="dictAddBtn">הוספת '+dictParsed.length+" מכשירים לתוכנית</button>";
+  $("dictAddBtn").addEventListener("click",()=>{
+    const w=state.plan.find(x=>x.id===$("dictWorkout").value);
+    if(!w){toast("בחרי אימון");return;}
+    dictParsed.forEach(e=>w.exercises.push({id:uid(),image:"",...e}));
+    save();renderPlan();$("dictText").value="";box.innerHTML="";toast("המכשירים נוספו ל-"+w.name);
+  });
+});
+
+/* ---------- התקדמות ---------- */
+let chartMode="max";
+$("modeMax").addEventListener("click",()=>{chartMode="max";renderProgress();});
+$("modeVol").addEventListener("click",()=>{chartMode="vol";renderProgress();});
+$("progEx").addEventListener("change",drawChart);
+function allExerciseNames(){
+  const names=new Map();
+  state.plan.forEach(w=>w.exercises.forEach(e=>names.set(e.name,e.name)));
+  state.sessions.forEach(s=>s.entries.forEach(e=>names.set(e.name,e.name)));
+  return [...names.keys()];
+}
+function renderProgress(){
+  $("modeMax").classList.toggle("active",chartMode==="max");
+  $("modeVol").classList.toggle("active",chartMode==="vol");
+  const sel=$("progEx"),v=sel.value;
+  sel.innerHTML=allExerciseNames().map(n=>'<option value="'+esc(n)+'">'+esc(n)+"</option>").join("")||'<option value="">אין מכשירים עדיין</option>';
+  if(v)sel.value=v;
+  drawChart();
+  const box=$("historyList");
+  if(!state.sessions.length){box.innerHTML='<p class="mut">עדיין אין אימונים שמורים.</p>';return;}
+  box.innerHTML=[...state.sessions].reverse().map(s=>
+    '<div class="hist-item"><div class="row"><div><b>'+esc(s.workoutName||"אימון")+'</b><div class="mut">'+fmtDate(s.date)+"</div></div>"
+    +'<button class="btn-small btn-danger shrink" data-delsession="'+s.id+'">מחיקה</button></div>'
+    +s.entries.map(e=>'<div class="mut">'+esc(e.name)+": "+e.sets.map(x=>x.w+'×'+x.r).join(", ")+"</div>").join("")+"</div>"
+  ).join("");
+  box.querySelectorAll("[data-delsession]").forEach(b=>b.addEventListener("click",()=>{
+    if(!confirm("למחוק את האימון הזה מההיסטוריה?"))return;
+    state.sessions=state.sessions.filter(x=>x.id!==b.dataset.delsession);
+    save();renderProgress();toast("האימון נמחק");
+  }));
+}
+function drawChart(){
+  const c=$("chart"),ctx=c.getContext("2d"),name=$("progEx").value;
+  ctx.clearRect(0,0,c.width,c.height);
+  const pts=[];
+  state.sessions.forEach(s=>{const e=s.entries.find(x=>x.name===name);if(!e)return;
+    const v=chartMode==="max"?Math.max(...e.sets.map(x=>x.w||0)):e.sets.reduce((a,x)=>a+(x.w||0)*(x.r||0),0);
+    if(v>0)pts.push({date:s.date,v});});
+  const unit=chartMode==="max"?'ק"ג':'ק"ג×חזרות';
+  if(!pts.length){$("chartNote").textContent=name?"אין עדיין נתונים למכשיר הזה.":"הוסיפי מכשירים ואימונים כדי לראות גרף.";
+    ctx.fillStyle="#9ca3af";ctx.font="20px system-ui";ctx.textAlign="center";ctx.fillText("אין נתונים",c.width/2,c.height/2);return;}
+  $("chartNote").textContent=name+" · "+(chartMode==="max"?"משקל מקסימלי":"נפח כולל")+" · "+pts.length+" אימונים · אחרון: "+pts[pts.length-1].v+" "+unit;
+  const pad={l:56,r:20,t:24,b:44},W=c.width-pad.l-pad.r,H=c.height-pad.t-pad.b;
+  const maxV=Math.max(...pts.map(p=>p.v))*1.15,minV=0;
+  ctx.strokeStyle="#374151";ctx.fillStyle="#9ca3af";ctx.font="15px system-ui";
+  for(let i=0;i<=4;i++){const y=pad.t+H-(H*i/4),val=Math.round(minV+(maxV-minV)*i/4);
+    ctx.beginPath();ctx.moveTo(pad.l,y);ctx.lineTo(pad.l+W,y);ctx.stroke();
+    ctx.textAlign="right";ctx.fillText(val,pad.l-8,y+5);}
+  const X=i=>pad.l+(pts.length===1?W/2:W*i/(pts.length-1));
+  const Y=v=>pad.t+H-H*(v-minV)/(maxV-minV);
+  ctx.strokeStyle="#22c55e";ctx.lineWidth=3;ctx.beginPath();
+  pts.forEach((p,i)=>i?ctx.lineTo(X(i),Y(p.v)):ctx.moveTo(X(i),Y(p.v)));ctx.stroke();
+  ctx.fillStyle="#22c55e";ctx.textAlign="center";
+  pts.forEach((p,i)=>{ctx.beginPath();ctx.arc(X(i),Y(p.v),5,0,7);ctx.fill();
+    ctx.fillStyle="#f9fafb";ctx.fillText(p.v,X(i),Y(p.v)-12);ctx.fillStyle="#22c55e";
+    if(pts.length<=8||i%Math.ceil(pts.length/8)===0){ctx.fillStyle="#9ca3af";
+      ctx.fillText(new Date(p.date).toLocaleDateString("he-IL",{day:"numeric",month:"numeric"}),X(i),c.height-16);ctx.fillStyle="#22c55e";}});
+}
+
+/* ---------- גיבוי ---------- */
+$("copyJsonBtn").addEventListener("click",()=>copyText(JSON.stringify(state,null,2),"הגיבוי הועתק 📋"));
+$("copyCsvBtn").addEventListener("click",()=>{
+  const rows=[["תאריך","אימון","מכשיר","סט","משקל (ק\"ג)","חזרות","נפח"]];
+  state.sessions.forEach(s=>s.entries.forEach(e=>e.sets.forEach((x,i)=>
+    rows.push([new Date(s.date).toLocaleDateString("he-IL"),s.workoutName||"",e.name,i+1,x.w,x.r,(x.w||0)*(x.r||0)]))));
+  const csv=rows.map(r=>r.map(v=>'"'+String(v).replace(/"/g,'""')+'"').join(",")).join("\n");
+  copyText(csv,"הטבלה הועתקה, הדביקי בגוגל שיטס 📋");
+});
+function pick(o,keys){for(const k of keys)if(o&&o[k]!=null&&o[k]!=="")return o[k];return null;}
+function normalizeImported(data){
+  if(data&&Array.isArray(data.plan)&&Array.isArray(data.sessions))
+    return {state:{plan:data.plan,sessions:data.sessions,draft:null},
+      summary:"גיבוי מהאפליקציה הזו: "+data.plan.length+" אימונים בתוכנית, "+data.plan.reduce((a,w)=>a+(w.exercises||[]).length,0)+" מכשירים, "+data.sessions.length+" אימונים שמורים."};
+  if(data&&(Array.isArray(data.ex)||Array.isArray(data.ses))){
+    const exList=data.ex||[],sesList=data.ses||[];
+    const groups=new Map();
+    const exByKey=new Map();
+    exList.forEach(raw=>{
+      const name=String(pick(raw,["name","title","exercise","exName","שם"])||"מכשיר ללא שם");
+      const group=String(pick(raw,["workout","group","day","plan","אימון"])||"אימון A");
+      if(!groups.has(group))groups.set(group,{id:uid(),name:group,exercises:[]});
+      const ex={id:String(pick(raw,["id","_id"])||uid()),name,
+        targetWeight:num(pick(raw,["targetWeight","weight","target","kg","משקל"])||0),
+        sets:Math.max(1,Math.round(num(pick(raw,["sets","numSets","סטים"])||3))),
+        reps:Math.max(1,Math.round(num(pick(raw,["reps","targetReps","חזרות"])||12))),
+        image:String(pick(raw,["image","img","photo","picture","תמונה"])||"")};
+      groups.get(group).exercises.push(ex);
+      exByKey.set(ex.id,ex);exByKey.set(name,ex);
+    });
+    if(!groups.size)groups.set("אימון A",{id:uid(),name:"אימון A",exercises:[]});
+    const normSets=raw=>{
+      if(!Array.isArray(raw))return [];
+      return raw.map(s=>{
+        if(typeof s==="number")return{w:s,r:0};
+        if(Array.isArray(s))return{w:num(s[0]),r:Math.round(num(s[1]))};
+        return{w:num(pick(s,["w","weight","kg","משקל"])||0),r:Math.round(num(pick(s,["r","reps","חזרות"])||0))};
+      }).filter(s=>s.w>0||s.r>0);
+    };
+    const sessions=sesList.map(raw=>{
+      const rawEntries=pick(raw,["entries","exercises","items","ex","מכשירים"])||[];
+      const entries=(Array.isArray(rawEntries)?rawEntries:[]).map(re=>{
+        const ref=pick(re,["exId","exerciseId","id","name","exercise","title","שם"]);
+        const known=exByKey.get(String(ref));
+        const name=known?known.name:String(pick(re,["name","exercise","title","שם"])||ref||"מכשיר");
+        let sets=normSets(pick(re,["sets","סטים"]));
+        if(!sets.length&&(pick(re,["weight","w"])!=null))
+          sets=[{w:num(pick(re,["weight","w"])),r:Math.round(num(pick(re,["reps","r"])||0))}];
+        return {exId:known?known.id:String(ref||uid()),name,sets};
+      }).filter(e=>e.sets.length);
+      const dateRaw=pick(raw,["date","time","timestamp","createdAt","תאריך"]);
+      const d=dateRaw?new Date(typeof dateRaw==="number"&&dateRaw<1e12?dateRaw*1000:dateRaw):new Date();
+      return {id:String(pick(raw,["id","_id"])||uid()),
+        date:isNaN(d)?new Date().toISOString():d.toISOString(),
+        workoutName:String(pick(raw,["workoutName","workout","name","title","אימון"])||"אימון"),
+        entries};
+    }).filter(s=>s.entries.length);
+    const plan=[...groups.values()];
+    return {state:{plan,sessions,draft:null},
+      summary:"גיבוי מהאפליקציה הקודמת (ex/ses): יובאו "+exList.length+" מכשירים לתוך "+plan.length+" אימונים ("+plan.map(w=>w.name).join(", ")+"), ו-"+sessions.length+" אימונים שמורים מתוך "+sesList.length+"."};
+  }
+  return null;
+}
+let pendingRestore=null;
+$("restorePreviewBtn").addEventListener("click",()=>{
+  const box=$("restorePreview");pendingRestore=null;
+  let data;
+  try{data=JSON.parse($("restoreText").value.trim());}
+  catch(e){box.innerHTML='<p class="mut">זה לא JSON תקין. בדקי שההדבקה מלאה.</p>';return;}
+  const norm=normalizeImported(data);
+  if(!norm){box.innerHTML='<p class="mut">לא זיהיתי את מבנה הגיבוי. נתמך גיבוי מהאפליקציה הזו או מבנה {"ex":[...],"ses":[...]}.</p>';return;}
+  pendingRestore=norm.state;
+  box.innerHTML="<pre>"+esc(norm.summary)+"</pre>"
+    +'<p class="mut">השחזור יחליף את כל הנתונים הנוכחיים בטלפון. מומלץ להעתיק קודם גיבוי נוכחי.</p>'
+    +'<button class="btn-danger" id="restoreDoBtn" style="width:100%">שחזור והחלפת הנתונים</button>';
+  $("restoreDoBtn").addEventListener("click",()=>{
+    if(!confirm("להחליף את כל הנתונים הנוכחיים בגיבוי שהודבק?"))return;
+    state=pendingRestore;save();renderAll();box.innerHTML="";$("restoreText").value="";
+    toast("השחזור הושלם 🎉");
+  });
+});
+
+/* ---------- אתחול ---------- */
+function renderAll(){renderWorkout();renderPlan();renderProgress();}
+renderAll();
+if("serviceWorker" in navigator)navigator.serviceWorker.register("service-worker.js").catch(()=>{});
+</script>
+</body>
+</html>
